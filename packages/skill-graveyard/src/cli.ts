@@ -53,6 +53,7 @@ interface ParsedArgs {
   noCache: boolean;
   ttlMinutes: number | null;
   noAnimate: boolean;
+  noNudge: boolean;
 }
 
 const HELP = `skill-graveyard — audit Claude Code skills you actually use
@@ -79,6 +80,7 @@ COMMON OPTIONS
   --json                emit machine-readable JSON instead of a table
   --no-color            disable ANSI colors
   --no-animate          disable the spinner + section reveal (also: NO_ANIMATE=1)
+  --no-nudge            hide the one-line star nudge (also: NO_NUDGE=1)
   --claude-dir <path>   override Claude home directory (default: ~/.claude)
 
 AUDIT OPTIONS
@@ -121,6 +123,7 @@ export function parseArgs(argv: string[]): ParsedArgs {
     noCache: false,
     ttlMinutes: null,
     noAnimate: false,
+    noNudge: false,
   };
 
   let i = 0;
@@ -167,6 +170,9 @@ export function parseArgs(argv: string[]): ParsedArgs {
         break;
       case "--no-animate":
         args.noAnimate = true;
+        break;
+      case "--no-nudge":
+        args.noNudge = true;
         break;
       case "--color":
         args.color = true;
@@ -252,6 +258,7 @@ async function main() {
         });
         await streamSections(sections, { animate: wantAnimate });
       }
+      maybeStarNudge(args);
       return;
     }
 
@@ -332,6 +339,22 @@ async function main() {
 // /private/tmp. realpathSync canonicalizes both sides so they actually match.
 // 0.6.2 shipped the naive form and produced 0 bytes of output via npx — that's
 // what this is fixing.
+const REPO_URL = "https://github.com/sfrangulov/skill-graveyard";
+
+// One-line, opt-out star nudge. Human audit view only; --json, non-TTY
+// stderr, --no-nudge and NO_NUDGE=1 all suppress it, so pipes and CI stay
+// byte-clean. Rationale: the install audience runs `npx` but almost never
+// visits the repo page (7 unique repo visitors vs 64 cloners over 14d) —
+// the terminal is the only surface where they actually show up.
+function maybeStarNudge(args: ParsedArgs): void {
+  if (args.json || args.noNudge) return;
+  if ((process.env.NO_NUDGE ?? "") !== "") return;
+  if (process.stderr.isTTY !== true) return;
+  process.stderr.write(
+    `\n★ useful? ${REPO_URL} — a star helps others find it (--no-nudge to hide)\n`,
+  );
+}
+
 function isEntryPoint(): boolean {
   if (!process.argv[1]) return false;
   try {
