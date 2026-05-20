@@ -282,3 +282,20 @@ test("formatProjectBlock: narrow terminal truncates skill name", () => {
   const out = formatProjectsReport(report, { color: false, width: 50 });
   assert.ok(out.includes("…"), "skill name truncated in project block");
 });
+
+test("formatHallucinatedSection: tail names wrap to terminal width", () => {
+  const longNames = Array.from({ length: 20 }, (_, i) => `hallucinated_name_${i}`);
+  const report = makeAuditReport(
+    longNames.map((n) => ({ invokeName: n, category: "hallucinated" as const, totalCalls: 1 })),
+  );
+  const outWide = formatReport(report, { color: false, width: 200 });
+  const outNarrow = formatReport(report, { color: false, width: 60 });
+  // Narrow output should have more line breaks in the hallucinated tail block.
+  // Count lines containing the comma-separated wrap pattern (lines ending with ",").
+  const narrowCommaLines = outNarrow.split("\n").filter((l) => l.endsWith(",")).length;
+  const wideCommaLines = outWide.split("\n").filter((l) => l.endsWith(",")).length;
+  assert.ok(
+    narrowCommaLines > wideCommaLines,
+    `narrow should wrap more (narrow=${narrowCommaLines}, wide=${wideCommaLines})`,
+  );
+});

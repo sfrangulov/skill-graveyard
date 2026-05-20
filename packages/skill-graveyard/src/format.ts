@@ -33,7 +33,6 @@ interface FormatOptions {
 
 const HEADLINE_WIDTH = 60;
 const BAR_WIDTH = 16;
-const WRAP_WIDTH = 80;
 const MIN_NAME_WIDTH = 12;
 const MIN_SOURCE_WIDTH = 10;
 const MIN_BAR_WIDTH = 4;
@@ -160,7 +159,7 @@ export function formatReportSections(
 
   if (!opts.filter || opts.filter === "hallucinated") {
     const rows = filtered.filter((r) => r.category === "hallucinated");
-    if (rows.length) sections.push(formatHallucinatedSection(rows, c).join("\n"));
+    if (rows.length) sections.push(formatHallucinatedSection(rows, c, W).join("\n"));
   }
 
   if (!opts.filter || opts.filter === "dead") {
@@ -312,7 +311,7 @@ function formatMissingSection(rows: AuditRow[], c: typeof C, W: number): string[
   return lines;
 }
 
-function formatHallucinatedSection(rows: AuditRow[], c: typeof C): string[] {
+function formatHallucinatedSection(rows: AuditRow[], c: typeof C, W: number): string[] {
   const totalCalls = rows.reduce(
     (s, r) => s + (r.usage?.totalCalls ?? 0),
     0,
@@ -335,7 +334,7 @@ function formatHallucinatedSection(rows: AuditRow[], c: typeof C): string[] {
 
   if (tail.length) {
     const tailNames = tail.map((r) => r.invokeName);
-    const tailLines = wrapNames(tailNames, "    ", WRAP_WIDTH);
+    const tailLines = wrapNames(tailNames, "    ", W);
     lines.push(`  ${c.dim}tail (${tail.length}):${c.reset}`);
     for (const l of tailLines) lines.push(`${c.dim}${l}${c.reset}`);
   }
@@ -400,7 +399,7 @@ function formatDeadSection(
         `    ${c.bold}${g.label}${c.reset}  ${c.dim}(${g.names.length})${c.reset}` +
           (g.note ? `  ${c.dim}— ${g.note}${c.reset}` : ""),
       );
-      for (const l of wrapNames(g.names, "      ", WRAP_WIDTH)) {
+      for (const l of wrapNames(g.names, "      ", W)) {
         lines.push(l);
       }
       if (g.hint) lines.push(`      ${c.dim}→ ${g.hint}${c.reset}`);
@@ -800,7 +799,7 @@ export function formatSuggestReport(
         for (const l of wrapNames(
           list.map((e) => e.invokeName),
           "    ",
-          WRAP_WIDTH,
+          W,
         )) {
           lines.push(l);
         }
@@ -813,7 +812,7 @@ export function formatSuggestReport(
       }
     } else {
       const tagged = entries.map((e) => `${e.invokeName} (${e.invocations})`);
-      for (const l of wrapNames(tagged, "  ", WRAP_WIDTH)) {
+      for (const l of wrapNames(tagged, "  ", W)) {
         lines.push(l);
       }
     }
