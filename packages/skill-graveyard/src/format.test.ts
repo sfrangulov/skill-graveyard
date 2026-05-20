@@ -1,7 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { truncate, getTerminalWidth, formatReport } from "./format.js";
+import { truncate, getTerminalWidth, formatReport, formatCostReport } from "./format.js";
 import type { AuditReport } from "./audit.js";
+import type { CostReport } from "./cost.js";
 
 function makeAuditReport(rows: Array<{
   invokeName: string;
@@ -193,4 +194,41 @@ test("formatDeadSection: plugin rollup truncates label but keeps command intact"
     out.includes(`claude /plugin remove ${pluginName}@${pluginScope}`),
     "full command preserved verbatim",
   );
+});
+
+function makeCostReport(rows: Array<{
+  invokeName: string;
+  source: string;
+  descTokens?: number;
+}>): CostReport {
+  return {
+    windowDays: 30,
+    sessionsAnalyzed: 50,
+    tokenizer: "cl100k_base",
+    totalDescTokens: 1000,
+    totalLoadedTokens: 5000,
+    totalInvokedTokens: 2500,
+    totalWasteTokens: 2500,
+    hookInjections: [],
+    perSkill: rows.map((r) => ({
+      invokeName: r.invokeName,
+      source: r.source,
+      descTokens: r.descTokens ?? 100,
+      sessionsInvoked: 5,
+      sessionsLoaded: 50,
+      waste: 0,
+      invocations: 5,
+    })),
+  } as unknown as CostReport;
+}
+
+test("formatCostTable: narrow terminal truncates name and source with ellipsis", () => {
+  const report = makeCostReport([
+    {
+      invokeName: "extremely-long-skill-name-that-overflows",
+      source: "plugin:extremely-long-plugin-name",
+    },
+  ]);
+  const out = formatCostReport(report, { color: false, width: 60 });
+  assert.ok(out.includes("…"), "ellipsis present on narrow terminal");
 });

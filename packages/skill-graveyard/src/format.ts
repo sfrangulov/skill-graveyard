@@ -646,7 +646,7 @@ export function formatCostReport(
     lines.push(
       `${c.red}${c.bold}TOP WASTERS (${wasters.length}${report.perSkill.filter((s) => s.waste > 0).length > topN ? ` of ${report.perSkill.filter((s) => s.waste > 0).length}` : ""})${c.reset}  ${c.dim}desc tokens × sessions where never invoked, descending${c.reset}`,
     );
-    lines.push(...formatCostTable(wasters, c));
+    lines.push(...formatCostTable(wasters, c, W));
     lines.push("");
   }
 
@@ -654,7 +654,7 @@ export function formatCostReport(
     lines.push(
       `${c.green}${c.bold}EARNING THEIR KEEP${c.reset}  ${c.dim}top by invocation rate${c.reset}`,
     );
-    lines.push(...formatCostTable(earners, c));
+    lines.push(...formatCostTable(earners, c, W));
     lines.push("");
   }
 
@@ -668,13 +668,30 @@ export function formatCostReport(
   return lines.join("\n").trimEnd();
 }
 
-function formatCostTable(rows: SkillCost[], c: typeof C): string[] {
-  const nameW = Math.max(...rows.map((r) => r.invokeName.length));
-  const sourceW = Math.max(...rows.map((r) => r.source.length));
+function formatCostTable(rows: SkillCost[], c: typeof C, W: number): string[] {
+  const naturalName = Math.max(...rows.map((r) => r.invokeName.length));
+  const naturalSource = Math.max(...rows.map((r) => r.source.length));
+  // Layout: "  {name}  {dim source}  {dim desc t × inv/loaded ses}  {waste:8}"
+  // Fixed non-flex: 2 + 2 + 2 + 4 + 5 + 3 + 1 + 3 + 4 + 2 + 8 = 36
+  const fixedNoFlex = 36;
+  const available = Math.max(0, W - fixedNoFlex);
+  let nameW = naturalName;
+  let sourceW = naturalSource;
+  let excess = nameW + sourceW - available;
+  if (excess > 0) {
+    const sourceShrink = Math.min(excess, sourceW - MIN_SOURCE_WIDTH);
+    sourceW -= Math.max(0, sourceShrink);
+    excess = nameW + sourceW - available;
+  }
+  if (excess > 0) {
+    const nameShrink = Math.min(excess, nameW - MIN_NAME_WIDTH);
+    nameW -= Math.max(0, nameShrink);
+  }
+
   const lines: string[] = [];
   for (const r of rows) {
-    const name = r.invokeName.padEnd(nameW);
-    const src = r.source.padEnd(sourceW);
+    const name = truncate(r.invokeName, nameW).padEnd(nameW);
+    const src = truncate(r.source, sourceW).padEnd(sourceW);
     const desc = String(r.descTokens).padStart(4);
     const inv = String(r.sessionsInvoked).padStart(3);
     const loaded = String(r.sessionsLoaded).padStart(3);
