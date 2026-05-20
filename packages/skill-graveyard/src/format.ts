@@ -33,6 +33,24 @@ interface FormatOptions {
 const HEADLINE_WIDTH = 60;
 const BAR_WIDTH = 16;
 const WRAP_WIDTH = 80;
+const MIN_NAME_WIDTH = 12;
+const MIN_SOURCE_WIDTH = 10;
+const MIN_BAR_WIDTH = 4;
+const FALLBACK_TERMINAL_WIDTH = 80;
+
+export function getTerminalWidth(): number {
+  const c = process.stdout.columns;
+  return Number.isFinite(c) && typeof c === "number" && c > 0
+    ? c
+    : FALLBACK_TERMINAL_WIDTH;
+}
+
+export function truncate(s: string, max: number): string {
+  if (max <= 0) return "";
+  if (s.length <= max) return s;
+  if (max === 1) return "…";
+  return s.slice(0, max - 1) + "…";
+}
 
 function pluginKey(g: { pluginName: string; pluginScope: string }): string {
   return `${g.pluginName}@${g.pluginScope}`;
