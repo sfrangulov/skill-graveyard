@@ -249,6 +249,13 @@ function formatActiveSection(rows: AuditRow[], c: typeof C, W: number): string[]
     barW = newBarW >= MIN_BAR_WIDTH ? newBarW : 0;
   }
 
+  // Final clamp: if even bar-drop leaves an overflow (e.g. when naturalSource
+  // was already below MIN_SOURCE_WIDTH, so the source-shrink block was a no-op),
+  // allow name to shrink past MIN_NAME_WIDTH.
+  if (barW + nameW + sourceW > available) {
+    nameW = Math.max(0, available - sourceW - barW);
+  }
+
   const lines: string[] = [];
   lines.push(
     `${c.green}${c.bold}ACTIVE (${rows.length})${c.reset}  ${c.dim}installed and invoked — keep${c.reset}`,

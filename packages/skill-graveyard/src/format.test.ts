@@ -122,3 +122,23 @@ test("formatActiveSection: extremely narrow terminal drops the bar", () => {
   // The row bar uses "█" — assert it's absent from the active section rows.
   assert.ok(!activeSection.includes("█"), "bar dropped on extremely narrow terminal");
 });
+
+test("formatActiveSection: short source label below MIN_SOURCE_WIDTH does not cause line overflow", () => {
+  // Source label "user" = 4 chars, well below MIN_SOURCE_WIDTH=10.
+  // With a long name + very narrow width, the line must still fit within W.
+  const report = makeAuditReport([
+    { invokeName: "very-long-skill-name-here", category: "active", totalCalls: 5, source: "user" },
+  ]);
+  const out = formatReport(report, { color: false, width: 30 });
+  // Find lines that look like active rows (start with two-space indent + a name char).
+  const activeRows = out
+    .slice(out.indexOf("ACTIVE ("))
+    .split("\n")
+    .filter((l) => l.startsWith("  ") && !l.startsWith("  →") && l.trim().length > 0 && !l.includes("ACTIVE ("));
+  for (const row of activeRows) {
+    assert.ok(
+      row.length <= 30,
+      `row "${row}" (len=${row.length}) exceeds width=30`,
+    );
+  }
+});
