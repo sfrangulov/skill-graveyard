@@ -142,3 +142,12 @@ test("formatActiveSection: short source label below MIN_SOURCE_WIDTH does not ca
     );
   }
 });
+
+test("formatMissingSection: narrow terminal truncates name", () => {
+  const report = makeAuditReport([
+    { invokeName: "this-is-an-extremely-long-missing-skill-name", category: "missing", totalCalls: 2 },
+  ]);
+  const out = formatReport(report, { color: false, width: 50 });
+  assert.ok(out.includes("…"), "missing-section name truncates");
+  assert.ok(!out.includes("this-is-an-extremely-long-missing-skill-name"), "full name truncated");
+});

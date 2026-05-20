@@ -155,7 +155,7 @@ export function formatReportSections(
 
   if (!opts.filter || opts.filter === "missing") {
     const rows = filtered.filter((r) => r.category === "missing");
-    if (rows.length) sections.push(formatMissingSection(rows, c).join("\n"));
+    if (rows.length) sections.push(formatMissingSection(rows, c, W).join("\n"));
   }
 
   if (!opts.filter || opts.filter === "hallucinated") {
@@ -281,20 +281,31 @@ function formatActiveSection(rows: AuditRow[], c: typeof C, W: number): string[]
   return lines;
 }
 
-function formatMissingSection(rows: AuditRow[], c: typeof C): string[] {
+function formatMissingSection(rows: AuditRow[], c: typeof C, W: number): string[] {
   const lines: string[] = [];
   lines.push(
     `${c.cyan}${c.bold}MISSING (${rows.length})${c.reset}  ${c.dim}resolved but source not located — project-scoped or external framework${c.reset}`,
   );
-  const skillW = Math.max(
+  const lastW = Math.max(
+    ...rows.map((r) => relativeTime(r.usage?.lastCallAt ?? null).length),
+  );
+  // Layout: "  {name}  {calls:3} calls  ({last})"
+  // Fixed (non-flex): 2 + 2 + 3 + 8 + 1 + lastW + 1 = 17 + lastW
+  const fixedNoFlex = 17 + lastW;
+  const naturalName = Math.max(
     "skill".length,
     ...rows.map((r) => r.invokeName.length),
+  );
+  const nameW = Math.max(
+    MIN_NAME_WIDTH,
+    Math.min(naturalName, Math.max(0, W - fixedNoFlex)),
   );
   for (const r of rows) {
     const calls = r.usage?.totalCalls ?? 0;
     const last = relativeTime(r.usage?.lastCallAt ?? null);
+    const name = truncate(r.invokeName, nameW).padEnd(nameW);
     lines.push(
-      `  ${r.invokeName.padEnd(skillW)}  ${String(calls).padStart(3)} calls  ${c.dim}(${last})${c.reset}`,
+      `  ${name}  ${String(calls).padStart(3)} calls  ${c.dim}(${last})${c.reset}`,
     );
   }
   lines.push(`  ${c.dim}→ skill-graveyard suggest    for actionable classification${c.reset}`);
