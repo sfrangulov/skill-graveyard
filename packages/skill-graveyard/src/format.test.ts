@@ -1,8 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { truncate, getTerminalWidth, formatReport, formatCostReport } from "./format.js";
+import { truncate, getTerminalWidth, formatReport, formatCostReport, formatProjectsReport } from "./format.js";
 import type { AuditReport } from "./audit.js";
 import type { CostReport } from "./cost.js";
+import type { ProjectsReport } from "./projects.js";
 
 function makeAuditReport(rows: Array<{
   invokeName: string;
@@ -252,4 +253,32 @@ test("formatCostTable: short source below MIN_SOURCE_WIDTH does not cause line o
       `row "${row}" (len=${row.length}) exceeds width=50`,
     );
   }
+});
+
+test("formatProjectBlock: narrow terminal truncates skill name", () => {
+  const report = {
+    windowDays: 30,
+    totalProjects: 1,
+    totalSessions: 5,
+    totalSkillCalls: 10,
+    projects: [
+      {
+        displayPath: "~/projects/test",
+        sessions: 5,
+        totalCalls: 10,
+        totalErrored: 0,
+        uniqueSkills: 1,
+        skills: [
+          {
+            invokeName: "extremely-long-skill-name-in-a-project-block-listing",
+            calls: 10,
+            errored: 0,
+            installed: true,
+          },
+        ],
+      },
+    ],
+  } as unknown as ProjectsReport;
+  const out = formatProjectsReport(report, { color: false, width: 50 });
+  assert.ok(out.includes("…"), "skill name truncated in project block");
 });

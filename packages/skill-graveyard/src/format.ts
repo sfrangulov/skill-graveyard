@@ -861,7 +861,7 @@ export function formatProjectsReport(
   }
 
   for (const p of report.projects) {
-    lines.push(...formatProjectBlock(p, topN, c));
+    lines.push(...formatProjectBlock(p, topN, c, W));
     lines.push("");
   }
 
@@ -875,6 +875,7 @@ function formatProjectBlock(
   p: ProjectStat,
   topN: number,
   c: typeof C,
+  W: number,
 ): string[] {
   const lines: string[] = [];
   const path = shortenPath(p.displayPath);
@@ -885,7 +886,14 @@ function formatProjectBlock(
 
   const top = p.skills.slice(0, topN);
   const more = p.skills.length - top.length;
-  const nameW = Math.max(...top.map((s) => s.invokeName.length));
+  const naturalName = top.length ? Math.max(...top.map((s) => s.invokeName.length)) : 0;
+  // Layout: "  {marker(1)} {name}  {calls:4}×"
+  // Fixed non-flex: 2 + 1 + 1 + 2 + 4 + 1 = 11
+  const fixedNoFlex = 11;
+  const nameW = Math.max(
+    MIN_NAME_WIDTH,
+    Math.min(naturalName, Math.max(0, W - fixedNoFlex)),
+  );
   for (const s of top) {
     let marker = " ";
     let nameColor = "";
@@ -899,8 +907,9 @@ function formatProjectBlock(
       }
     }
     const calls = String(s.calls).padStart(4);
+    const name = truncate(s.invokeName, nameW).padEnd(nameW);
     lines.push(
-      `  ${marker} ${nameColor}${s.invokeName.padEnd(nameW)}${c.reset}  ${c.dim}${calls}×${c.reset}`,
+      `  ${marker} ${nameColor}${name}${c.reset}  ${c.dim}${calls}×${c.reset}`,
     );
   }
   if (more > 0) {
