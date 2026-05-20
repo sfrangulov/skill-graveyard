@@ -28,6 +28,7 @@ const C = {
 interface FormatOptions {
   color: boolean;
   filter?: Category;
+  width?: number;
 }
 
 const HEADLINE_WIDTH = 60;
@@ -133,6 +134,7 @@ export function formatReportSections(
   opts: FormatOptions,
 ): string[] {
   const c = colors(opts.color);
+  const W = opts.width ?? getTerminalWidth();
   const sections: string[] = [];
 
   sections.push(formatHeadline(report, c).join("\n"));
@@ -173,6 +175,7 @@ export function formatReportSections(
 }
 
 export function formatReport(report: AuditReport, opts: FormatOptions): string {
+  const W = opts.width ?? getTerminalWidth();
   return formatReportSections(report, opts).join("\n\n");
 }
 
@@ -418,9 +421,10 @@ function groupDeadIndividual(rows: AuditRow[]): DeadGroup[] {
 
 export function formatPruneReport(
   report: PruneReport,
-  opts: { color: boolean },
+  opts: { color: boolean; width?: number },
 ): string {
   const c = colors(opts.color);
+  const W = opts.width ?? getTerminalWidth();
   const lines: string[] = [];
 
   const unlinks = report.actions.filter(
@@ -508,9 +512,10 @@ export function formatPruneReport(
 
 export function formatCostReport(
   report: CostReport,
-  opts: { color: boolean; topN?: number },
+  opts: { color: boolean; topN?: number; width?: number },
 ): string {
   const c = colors(opts.color);
+  const W = opts.width ?? getTerminalWidth();
   const topN = opts.topN ?? 15;
   const lines: string[] = [];
 
@@ -631,9 +636,10 @@ function formatTokens(n: number): string {
 
 export function formatSuggestReport(
   report: SuggestReport,
-  opts: { color: boolean },
+  opts: { color: boolean; width?: number },
 ): string {
   const c = colors(opts.color);
+  const W = opts.width ?? getTerminalWidth();
   const lines: string[] = [];
 
   const totalNames = Object.values(report.groups).reduce(
@@ -742,6 +748,7 @@ export function formatSuggestReport(
 interface ProjectsFormatOptions {
   color: boolean;
   topPerProject?: number;
+  width?: number;
 }
 
 export function formatProjectsReport(
@@ -749,6 +756,7 @@ export function formatProjectsReport(
   opts: ProjectsFormatOptions,
 ): string {
   const c = colors(opts.color);
+  const W = opts.width ?? getTerminalWidth();
   const topN = opts.topPerProject ?? 8;
   const lines: string[] = [];
 
@@ -846,9 +854,10 @@ function formatOutdatedRowLines(row: OutdatedRow, c: typeof C, indent: string): 
 
 export function formatOutdatedReport(
   report: OutdatedReport,
-  opts: { color: boolean },
+  opts: { color: boolean; width?: number },
 ): string {
   const c = colors(opts.color);
+  const W = opts.width ?? getTerminalWidth();
   const lines: string[] = [];
 
   const checked = relativeTime(new Date(report.windowFetchedAt).toISOString());
