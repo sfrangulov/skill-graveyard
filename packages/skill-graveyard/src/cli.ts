@@ -77,8 +77,9 @@ COMMANDS
 
 COMMON OPTIONS
   --days <n>            window in days (default: 30)
-  --json                emit machine-readable JSON instead of a table
-  --no-color            disable ANSI colors
+  --json                machine-readable JSON (schema stable across minor versions)
+  --plain               script-friendly: implies --no-color --no-animate --no-nudge
+  --no-color            disable ANSI colors (also: NO_COLOR=1; FORCE_COLOR=1 forces on)
   --no-animate          disable the spinner + section reveal (also: NO_ANIMATE=1)
   --no-nudge            hide the one-line star nudge (also: NO_NUDGE=1)
   --claude-dir <path>   override Claude home directory (default: ~/.claude)
@@ -110,15 +111,23 @@ INSIDE CLAUDE CODE
 `;
 
 export function parseArgs(argv: string[]): ParsedArgs {
-  // https://no-color.org/ — any non-empty NO_COLOR env var disables ANSI output.
-  // Explicit --color still overrides further down in the parser.
+  // https://no-color.org/ + clig.dev §1. Env precedence: NO_COLOR (any
+  // non-empty) wins; FORCE_COLOR (any non-empty) forces color on when stdout
+  // is not a TTY (CI with cooked color, `less -R`, wrapper scripts).
+  // Explicit --color / --no-color later in the parser overrides both.
   const noColorEnv = (process.env.NO_COLOR ?? "") !== "";
+  const forceColorEnv = (process.env.FORCE_COLOR ?? "") !== "";
+  const defaultColor = noColorEnv
+    ? false
+    : forceColorEnv
+      ? true
+      : process.stdout.isTTY === true;
 
   const args: ParsedArgs = {
     command: "audit",
     days: 30,
     json: false,
-    color: process.stdout.isTTY === true && !noColorEnv,
+    color: defaultColor,
     pruneApply: false,
     noCache: false,
     ttlMinutes: null,
@@ -172,6 +181,14 @@ export function parseArgs(argv: string[]): ParsedArgs {
         args.noAnimate = true;
         break;
       case "--no-nudge":
+        args.noNudge = true;
+        break;
+      case "--plain":
+        // clig.dev §2 — single tumbler for scripts: no color, no animation,
+        // no star nudge. Combinable with explicit negate-flags (OR-semantics).
+        // --json stays orthogonal — it's machine-readable, not "stripped human".
+        args.color = false;
+        args.noAnimate = true;
         args.noNudge = true;
         break;
       case "--color":

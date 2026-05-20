@@ -70,6 +70,7 @@ skill-graveyard                       # 30-day audit, pretty table
 skill-graveyard --days 14             # narrower window
 skill-graveyard --only dead           # filter to removal candidates
 skill-graveyard --json                # machine-readable
+skill-graveyard --plain               # script-friendly: no color/animation/nudges
 
 skill-graveyard prune                 # plan: print every command that would disable a dead skill
 skill-graveyard prune --apply         # execute the unlinks (plugin removals always print only)
@@ -79,6 +80,8 @@ skill-graveyard projects              # break down skill usage per project (from
 skill-graveyard cost                  # estimate token cost of installed skill metadata
 skill-graveyard outdated              # check installed plugins / git-tracked skills for upstream updates (network)
 ```
+
+For scripts, use `--json` (machine-readable; schema is stable across minor versions, only changes on major releases) or `--plain` (human-readable, but with color/animation/nudges stripped).
 
 ### `audit`
 

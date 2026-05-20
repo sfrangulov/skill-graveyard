@@ -178,3 +178,91 @@ test("parseArgs defaults: noCache=false, ttlMinutes=null", () => {
   assert.equal(args.noCache, false);
   assert.equal(args.ttlMinutes, null);
 });
+
+// FORCE_COLOR (canon §1 gap): forces color even on non-TTY. NO_COLOR wins.
+
+test("FORCE_COLOR=1 forces color on non-TTY", () => {
+  withEnv({ NO_COLOR: undefined, FORCE_COLOR: "1" }, () => {
+    withTTY(false, () => {
+      const args = parseArgs([]);
+      assert.equal(args.color, true);
+    });
+  });
+});
+
+test("FORCE_COLOR with any non-empty value forces color on non-TTY", () => {
+  withEnv({ NO_COLOR: undefined, FORCE_COLOR: "true" }, () => {
+    withTTY(false, () => {
+      const args = parseArgs([]);
+      assert.equal(args.color, true);
+    });
+  });
+});
+
+test("FORCE_COLOR='' (empty string) does not force color on non-TTY", () => {
+  withEnv({ NO_COLOR: undefined, FORCE_COLOR: "" }, () => {
+    withTTY(false, () => {
+      const args = parseArgs([]);
+      assert.equal(args.color, false);
+    });
+  });
+});
+
+test("NO_COLOR has priority over FORCE_COLOR", () => {
+  withEnv({ NO_COLOR: "1", FORCE_COLOR: "1" }, () => {
+    withTTY(true, () => {
+      const args = parseArgs([]);
+      assert.equal(args.color, false);
+    });
+  });
+});
+
+test("Explicit --no-color overrides FORCE_COLOR", () => {
+  withEnv({ NO_COLOR: undefined, FORCE_COLOR: "1" }, () => {
+    withTTY(false, () => {
+      const args = parseArgs(["--no-color"]);
+      assert.equal(args.color, false);
+    });
+  });
+});
+
+// --plain aggregator (canon §2): script-friendly tumbler.
+
+test("--plain sets color=false, noAnimate=true, noNudge=true", () => {
+  withEnv({ NO_COLOR: undefined, FORCE_COLOR: undefined }, () => {
+    withTTY(true, () => {
+      const args = parseArgs(["--plain"]);
+      assert.equal(args.color, false);
+      assert.equal(args.noAnimate, true);
+      assert.equal(args.noNudge, true);
+    });
+  });
+});
+
+test("--plain does not flip --json", () => {
+  withTTY(true, () => {
+    const args = parseArgs(["--plain", "--json"]);
+    assert.equal(args.json, true);
+    assert.equal(args.color, false);
+  });
+});
+
+test("--plain composes with explicit --no-animate / --no-nudge (no conflict)", () => {
+  withTTY(true, () => {
+    const args = parseArgs(["--no-animate", "--plain", "--no-nudge"]);
+    assert.equal(args.color, false);
+    assert.equal(args.noAnimate, true);
+    assert.equal(args.noNudge, true);
+  });
+});
+
+test("--plain followed by --color is still overridable", () => {
+  // Later flags override; this documents the precedence rather than locking
+  // a contract — users who want color should not pass --plain.
+  withTTY(true, () => {
+    const args = parseArgs(["--plain", "--color"]);
+    assert.equal(args.color, true);
+    assert.equal(args.noAnimate, true);
+    assert.equal(args.noNudge, true);
+  });
+});
