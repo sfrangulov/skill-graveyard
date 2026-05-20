@@ -153,28 +153,44 @@ test("formatMissingSection: narrow terminal truncates name", () => {
 });
 
 test("formatDeadSection: plugin rollup truncates label but keeps command intact", () => {
-  const report: AuditReport = {
+  const pluginName = "extremely-long-plugin-name-that-overflows";
+  const pluginScope = "user";
+  // Dead row consistent with the plugin group — pluginGroups is derived from rows in runAudit,
+  // so non-empty pluginGroups implies a matching row exists.
+  const deadRow = {
+    invokeName: `${pluginName}:skill-x`,
+    category: "dead" as const,
+    installed: {
+      invokeName: `${pluginName}:skill-x`,
+      bareName: "skill-x",
+      source: { kind: "plugin" as const, pluginName, pluginScope, dir: "/fake/plugins" },
+      skillDir: "/fake/plugins/skill-x",
+    },
+    usage: null,
+  };
+  const rollup = {
+    pluginName,
+    pluginScope,
+    totalSkills: 5,
+    deadSkills: 5,
+    activeSkills: 0,
+    invocationCount: 0,
+    rollupCandidate: true,
+  };
+  const report = {
     windowDays: 30,
     sessionsAnalyzed: 100,
     totalSkillCalls: 50,
     totalErroredCalls: 0,
-    rows: [],
-    pluginGroups: [
-      {
-        pluginName: "extremely-long-plugin-name-that-overflows",
-        pluginScope: "user",
-        totalSkills: 5,
-        rollupCandidate: true,
-        names: ["a", "b", "c", "d", "e"],
-      },
-    ],
+    rows: [deadRow],
+    pluginGroups: [rollup],
   } as unknown as AuditReport;
   const out = formatReport(report, { color: false, width: 50 });
   // Truncated label appears with ellipsis somewhere.
   assert.ok(out.includes("…"), "plugin label truncated");
   // Full command stays intact for copy-paste.
   assert.ok(
-    out.includes("claude /plugin remove extremely-long-plugin-name-that-overflows@user"),
+    out.includes(`claude /plugin remove ${pluginName}@${pluginScope}`),
     "full command preserved verbatim",
   );
 });

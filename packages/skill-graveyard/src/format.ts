@@ -143,8 +143,7 @@ export function formatReportSections(
     ? report.rows.filter((r) => r.category === opts.filter)
     : report.rows;
 
-  const hasRollups = report.pluginGroups.some((g) => g.rollupCandidate);
-  if (filtered.length === 0 && !hasRollups && (!opts.filter || opts.filter !== "dead")) {
+  if (filtered.length === 0 && (!opts.filter || opts.filter !== "dead")) {
     sections.push(`${c.dim}(no matching skills)${c.reset}`);
     return sections;
   }
