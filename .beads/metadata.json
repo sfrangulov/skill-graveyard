@@ -1,0 +1,7 @@
+{
+  "database": "dolt",
+  "backend": "dolt",
+  "dolt_mode": "embedded",
+  "dolt_database": "skill_graveyard",
+  "project_id": "071b6ce7-d4f4-40e1-ab51-4e7f2b990977"
+}
