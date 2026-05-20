@@ -688,6 +688,13 @@ function formatCostTable(rows: SkillCost[], c: typeof C, W: number): string[] {
     nameW -= Math.max(0, nameShrink);
   }
 
+  // Final clamp: if naturalSource was already below MIN_SOURCE_WIDTH, the
+  // source-shrink block was a no-op and excess may still remain. Allow name
+  // to shrink past MIN_NAME_WIDTH as a last resort.
+  if (nameW + sourceW > available) {
+    nameW = Math.max(0, available - sourceW);
+  }
+
   const lines: string[] = [];
   for (const r of rows) {
     const name = truncate(r.invokeName, nameW).padEnd(nameW);

@@ -232,3 +232,24 @@ test("formatCostTable: narrow terminal truncates name and source with ellipsis",
   const out = formatCostReport(report, { color: false, width: 60 });
   assert.ok(out.includes("…"), "ellipsis present on narrow terminal");
 });
+
+test("formatCostTable: short source below MIN_SOURCE_WIDTH does not cause line overflow", () => {
+  // Source label "user" = 4 chars, well below MIN_SOURCE_WIDTH=10.
+  const report = makeCostReport([
+    {
+      invokeName: "very-long-skill-name-here",
+      source: "user",
+    },
+  ]);
+  const out = formatCostReport(report, { color: false, width: 50 });
+  // Find cost-table rows: start with "  " followed by truncated name.
+  const rows = out
+    .split("\n")
+    .filter((l) => l.startsWith("  ") && l.includes("ses") && l.includes("×"));
+  for (const row of rows) {
+    assert.ok(
+      row.length <= 50,
+      `row "${row}" (len=${row.length}) exceeds width=50`,
+    );
+  }
+});
