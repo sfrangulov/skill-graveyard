@@ -143,7 +143,8 @@ export function formatReportSections(
     ? report.rows.filter((r) => r.category === opts.filter)
     : report.rows;
 
-  if (filtered.length === 0 && (!opts.filter || opts.filter !== "dead")) {
+  const hasRollups = report.pluginGroups.some((g) => g.rollupCandidate);
+  if (filtered.length === 0 && !hasRollups && (!opts.filter || opts.filter !== "dead")) {
     sections.push(`${c.dim}(no matching skills)${c.reset}`);
     return sections;
   }
@@ -167,7 +168,7 @@ export function formatReportSections(
     const deadRows = report.rows.filter((r) => r.category === "dead");
     const rollups = report.pluginGroups.filter((g) => g.rollupCandidate);
     if (deadRows.length || rollups.length) {
-      sections.push(formatDeadSection(deadRows, rollups, report.windowDays, c).join("\n"));
+      sections.push(formatDeadSection(deadRows, rollups, report.windowDays, c, W).join("\n"));
     }
   }
 
@@ -348,6 +349,7 @@ function formatDeadSection(
   rollups: PluginGroup[],
   windowDays: number,
   c: typeof C,
+  W: number,
 ): string[] {
   const rollupKeys = new Set(rollups.map(pluginKey));
   const individual = deadRows.filter((r) => {
@@ -366,12 +368,21 @@ function formatDeadSection(
     lines.push(
       `  ${c.bold}plugin rollups (${rollups.length})${c.reset}  ${c.dim}every skill of the plugin is dead — uninstall whole plugin${c.reset}`,
     );
-    const pluginW = Math.max(
+    const naturalLabel = Math.max(
       ...rollups.map((g) => `plugin:${g.pluginName}`.length),
     );
     const skillsW = Math.max(...rollups.map((g) => `${g.totalSkills} skills`.length));
+    // Layout: "    {label}  {dim skills}  claude /plugin remove ..."
+    // Cap only `label`. Command is appended verbatim; may soft-wrap.
+    // Reserve for the prefix only: 4 (leading) + 2 (sep) + skillsW + 2 (sep)
+    // We deliberately do NOT budget against the command width.
+    const prefixOverhead = 4 + 2 + skillsW + 2; // not counting label or command
+    const labelCap = Math.max(
+      MIN_NAME_WIDTH,
+      Math.min(naturalLabel, Math.max(0, W - prefixOverhead)),
+    );
     for (const g of rollups) {
-      const label = `plugin:${g.pluginName}`.padEnd(pluginW);
+      const label = truncate(`plugin:${g.pluginName}`, labelCap).padEnd(labelCap);
       const skills = `${g.totalSkills} ${g.totalSkills === 1 ? "skill" : "skills"}`.padEnd(skillsW);
       lines.push(
         `    ${label}  ${c.dim}${skills}${c.reset}  claude /plugin remove ${g.pluginName}@${g.pluginScope}`,

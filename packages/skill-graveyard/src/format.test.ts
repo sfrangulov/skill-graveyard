@@ -151,3 +151,30 @@ test("formatMissingSection: narrow terminal truncates name", () => {
   assert.ok(out.includes("…"), "missing-section name truncates");
   assert.ok(!out.includes("this-is-an-extremely-long-missing-skill-name"), "full name truncated");
 });
+
+test("formatDeadSection: plugin rollup truncates label but keeps command intact", () => {
+  const report: AuditReport = {
+    windowDays: 30,
+    sessionsAnalyzed: 100,
+    totalSkillCalls: 50,
+    totalErroredCalls: 0,
+    rows: [],
+    pluginGroups: [
+      {
+        pluginName: "extremely-long-plugin-name-that-overflows",
+        pluginScope: "user",
+        totalSkills: 5,
+        rollupCandidate: true,
+        names: ["a", "b", "c", "d", "e"],
+      },
+    ],
+  } as unknown as AuditReport;
+  const out = formatReport(report, { color: false, width: 50 });
+  // Truncated label appears with ellipsis somewhere.
+  assert.ok(out.includes("…"), "plugin label truncated");
+  // Full command stays intact for copy-paste.
+  assert.ok(
+    out.includes("claude /plugin remove extremely-long-plugin-name-that-overflows@user"),
+    "full command preserved verbatim",
+  );
+});
