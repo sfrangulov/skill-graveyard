@@ -3,12 +3,14 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width,initial-scale=1" />
-<title>skill-graveyard — audit Claude Code skills you actually use</title>
-<meta name="description" content="A CLI that audits which Claude Code skills are alive, dead, missing, or hallucinated — surfacing both removal candidates and install candidates from your local session logs." />
+<title>I installed 116 Claude Code skills. After 30 days, I'd used 35. — skill-graveyard</title>
+<meta name="description" content="I installed 116 Claude Code skills. After 30 days, I'd used 35. The other 81 were dead weight — still loading their description into every API request, never invoked once. And Claude tried to call 65 skill names that don't exist at all. skill-graveyard found that from local Claude Code session logs — one command, no network, no telemetry." />
 <meta name="theme-color" content="#0a0c0e" />
-<meta property="og:title" content="skill-graveyard" />
-<meta property="og:description" content="Audit which Claude Code skills you actually use." />
+<link rel="canonical" href="https://sfrangulov.github.io/skill-graveyard/" />
+<meta property="og:title" content="I installed 116 Claude Code skills. After 30 days, I'd used 35." />
+<meta property="og:description" content="The other 81 were dead weight — still loading their description into every API request, never invoked once. And Claude tried to call 65 skill names that don't exist at all. skill-graveyard found that from local session logs — one command, no network, no telemetry." />
 <meta property="og:type" content="website" />
+<meta property="og:url" content="https://sfrangulov.github.io/skill-graveyard/" />
 
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -112,17 +114,18 @@ a:hover{border-bottom-color:var(--accent)}
 
 .hero h1{
   font-weight:800;
-  font-size:clamp(2.6rem, 9vw, 5.2rem);
-  letter-spacing:-.04em;
-  line-height:.96;
-  margin:0 0 .6rem;
+  font-size:clamp(1.75rem, 4.6vw, 3rem);
+  letter-spacing:-.025em;
+  line-height:1.12;
+  margin:0 0 1rem;
+  max-width:22ch;
   color:var(--text);
 }
-.hero h1 .dash{color:var(--accent)}
+.hero h1 .num{color:var(--accent)}
 .hero h1 .cursor{
-  display:inline-block;width:.55ch;height:1em;
+  display:inline-block;width:.5ch;height:.95em;
   background:var(--accent);
-  margin-left:.06em;
+  margin-left:.08em;
   vertical-align:-.08em;
   animation:blink 1.05s steps(2,jump-none) infinite;
 }
@@ -130,10 +133,65 @@ a:hover{border-bottom-color:var(--accent)}
 .hero .tag{
   font-size:1.05rem;
   color:var(--text-soft);
-  margin:0 0 2.5rem;
+  margin:0 0 1.2rem;
   max-width:62ch;
 }
 .hero .tag em{color:var(--accent);font-style:normal}
+.hero .tag code{color:var(--text-soft);background:var(--bg-2);padding:.05em .35em;border-radius:2px;font-size:.92em}
+.hero .lead{
+  font-size:.95rem;
+  color:var(--muted);
+  margin:0 0 2rem;
+  max-width:62ch;
+  line-height:1.55;
+}
+.hero .lead code{color:var(--text-soft)}
+.hero .hero-actions{
+  display:flex;flex-wrap:wrap;gap:.6rem 1.5rem;
+  margin:1rem 0 0;
+  font-size:.78rem;
+  letter-spacing:.06em;
+  text-transform:uppercase;
+}
+.hero .hero-actions a{
+  color:var(--text-soft);
+  border-bottom-color:transparent;
+}
+.hero .hero-actions a:hover{color:var(--accent);border-bottom-color:var(--accent-soft)}
+.hero .hero-actions .star{color:var(--accent)}
+.hero .hero-actions .star:hover{color:var(--yellow);border-bottom-color:rgba(216,192,96,.35)}
+.hero-demo{
+  display:block;
+  margin:2.2rem 0 0;
+  border:1px solid var(--line);
+  border-radius:2px;
+  overflow:hidden;
+  background:var(--surface);
+  transition:border-color .15s;
+}
+.hero-demo:hover{border-color:var(--accent-soft)}
+.hero-demo img{display:block;width:100%;height:auto}
+.hero-demo .demo-caption{
+  display:block;
+  padding:.5rem .9rem;
+  border-top:1px solid var(--line);
+  color:var(--muted);
+  font-size:.72rem;letter-spacing:.06em;text-transform:uppercase;
+}
+.cross-link{margin-top:5rem;padding-top:2rem;border-top:1px solid var(--line)}
+.cross-link .caption{
+  color:var(--muted);
+  font-size:.78rem;letter-spacing:.18em;text-transform:uppercase;
+  margin:0 0 1rem;
+}
+.cross-link-list{list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:.55rem}
+.cross-link-list li{
+  font-size:.92rem;color:var(--text-soft);
+  display:flex;flex-wrap:wrap;gap:.6rem 1ch;align-items:baseline;
+}
+.cross-link-list a{color:var(--text);border-bottom-color:var(--line)}
+.cross-link-list a:hover{color:var(--accent);border-bottom-color:var(--accent)}
+.cross-link-list .mt{color:var(--muted);font-size:.82rem}
 
 .cmdblock{
   background:var(--surface);
@@ -430,14 +488,26 @@ footer a:hover{color:var(--accent);border-bottom-color:var(--accent-soft)}
   </div>
 
   <header class="hero">
-    <h1>skill<span class="dash">-</span>graveyard<span class="cursor"></span></h1>
-    <p class="tag">audit which Claude Code skills you <em>actually</em> use — same parser surfaces both <em>dead installs</em> and <em>hallucinated invocations</em>, so it's not just a graveyard, it's a two-sided audit of where your setup is over- and under-provisioned.</p>
+    <h1>I installed <span class="num">116</span> Claude Code skills.<br />After <span class="num">30 days</span>, I'd used <span class="num">35</span>.<span class="cursor"></span></h1>
+    <p class="tag">The other <em>81</em> were dead weight — still loading their <code>description</code> into every API request, never invoked once. And Claude tried to call <em>65 skill names</em> that don't exist at all.</p>
+    <p class="lead"><code>skill-graveyard</code> found that from local Claude Code session logs. It tells you the same about your setup — one command, no network, no telemetry.</p>
 
     <div class="cmdblock">
       <span class="prompt">$</span>
       <span class="cmd" id="hero-cmd">npx skill-graveyard</span>
       <button data-copy="npx skill-graveyard" type="button">copy</button>
     </div>
+
+    <p class="hero-actions">
+      <a href="https://github.com/sfrangulov/skill-graveyard">view on github ↗</a>
+      <a href="https://www.npmjs.com/package/skill-graveyard">view on npm ↗</a>
+      <a class="star" href="https://github.com/sfrangulov/skill-graveyard" rel="noopener">★ star on github</a>
+    </p>
+
+    <a class="hero-demo" href="https://asciinema.org/a/JFgkjIF1emExXjQe" rel="noopener" aria-label="Watch the demo on asciinema">
+      <img src="demo.gif" alt="skill-graveyard CLI output — four-bucket audit (active, dead, missing, hallucinated)" width="1280" height="950" loading="lazy" decoding="async" />
+      <span class="demo-caption">demo · click for asciinema recording ↗</span>
+    </a>
 
     <div class="meta">
       <span><b>local-only.</b> no network, no telemetry.</span>
@@ -1050,6 +1120,16 @@ plan: <span class="x">26 unlinks</span>, <span class="x">4 plugin removals</span
   </section>
   -->
 
+  <section class="cross-link reveal" aria-label="More from @sfrangulov">
+    <p class="caption">more from @sfrangulov</p>
+    <ul class="cross-link-list">
+      <li><a href="https://www.npmjs.com/package/mcp-graveyard">mcp-graveyard ↗</a><span class="mt">— same audit, applied to MCP servers</span></li>
+      <li><a href="https://www.npmjs.com/package/memory-graveyard">memory-graveyard ↗</a><span class="mt">— same audit, applied to per-project memory</span></li>
+      <li><a href="https://github.com/sfrangulov/claude-code-handbook-ru">claude-code-handbook-ru ↗</a><span class="mt">— curated RU handbook</span></li>
+      <li><a href="https://github.com/sfrangulov">follow @sfrangulov ↗</a><span class="mt">— next one</span></li>
+    </ul>
+  </section>
+
   <footer>
     <span>skill-graveyard <span class="ver" data-pkg="skill-graveyard">…</span> + mcp <span class="ver" data-pkg="mcp-graveyard">…</span> + memory <span class="ver" data-pkg="memory-graveyard">…</span> · MIT · 2026</span>
     <span>built by <a href="https://github.com/sfrangulov">Sergei Frangulov</a></span>
@@ -1092,6 +1172,10 @@ document.querySelectorAll('.reveal').forEach(el=>io.observe(el));
       .catch(() => { /* leave placeholder */ });
   });
 </script>
+
+<!-- GoatCounter: privacy-respecting analytics, no cookies, no cross-site tracking -->
+<script data-goatcounter="https://sfrangulov.goatcounter.com/count"
+        async src="//gc.zgo.at/count.js"></script>
 
 </body>
 </html>
