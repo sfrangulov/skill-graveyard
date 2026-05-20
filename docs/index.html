@@ -1166,7 +1166,7 @@ document.querySelectorAll('.reveal').forEach(el=>io.observe(el));
   document.querySelectorAll('.ver[data-pkg]').forEach((el) => {
     const pkg = el.getAttribute('data-pkg');
     if (!pkg) return;
-    fetch('https://registry.npmjs.org/' + encodeURIComponent(pkg) + '/latest', { cache: 'force-cache' })
+    fetch('https://registry.npmjs.org/' + encodeURIComponent(pkg) + '/latest', { cache: 'no-store' })
       .then((r) => (r.ok ? r.json() : null))
       .then((d) => { if (d && typeof d.version === 'string') el.textContent = d.version; })
       .catch(() => { /* leave placeholder */ });
