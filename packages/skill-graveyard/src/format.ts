@@ -175,7 +175,6 @@ export function formatReportSections(
 }
 
 export function formatReport(report: AuditReport, opts: FormatOptions): string {
-  const W = opts.width ?? getTerminalWidth();
   return formatReportSections(report, opts).join("\n\n");
 }
 
