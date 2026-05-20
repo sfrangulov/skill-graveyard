@@ -1,9 +1,24 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { truncate, getTerminalWidth, formatReport, formatCostReport, formatProjectsReport } from "./format.js";
+import {
+  truncate,
+  getTerminalWidth,
+  formatReport,
+  formatCostReport,
+  formatProjectsReport,
+  formatPruneReport,
+  formatSuggestReport,
+  formatOutdatedReport,
+} from "./format.js";
 import type { AuditReport } from "./audit.js";
 import type { CostReport } from "./cost.js";
 import type { ProjectsReport } from "./projects.js";
+import type { PruneReport } from "./prune.js";
+import type { SuggestReport } from "./suggest.js";
+import type { OutdatedReport } from "./outdated.js";
+
+const ANSI_RE = /\x1b\[[0-9;]*m/g;
+const stripAnsi = (s: string) => s.replace(ANSI_RE, "");
 
 function makeAuditReport(rows: Array<{
   invokeName: string;
@@ -298,4 +313,348 @@ test("formatHallucinatedSection: tail names wrap to terminal width", () => {
     narrowCommaLines > wideCommaLines,
     `narrow should wrap more (narrow=${narrowCommaLines}, wide=${wideCommaLines})`,
   );
+});
+
+// Color-independence canon: stripping ANSI from a color-on render must equal
+// the color-off render of the same fixture. If anyone introduces a marker that
+// only appears with color, this invariant fails — the no-color path would lose
+// information, violating "strip all color → still usable."
+
+function makeFullAuditReport(): AuditReport {
+  return {
+    windowDays: 30,
+    sessionsAnalyzed: 100,
+    totalSkillCalls: 200,
+    totalErroredCalls: 2,
+    rows: [
+      {
+        invokeName: "skill-active",
+        category: "active",
+        installed: {
+          invokeName: "skill-active",
+          bareName: "skill-active",
+          source: { kind: "user" },
+          skillDir: "/fake/user/skill-active",
+        },
+        usage: {
+          totalCalls: 10,
+          erroredCalls: 0,
+          lastCallAt: "2026-05-19T00:00:00Z",
+          perProject: [],
+        },
+      },
+      {
+        invokeName: "skill-dead-user",
+        category: "dead",
+        installed: {
+          invokeName: "skill-dead-user",
+          bareName: "skill-dead-user",
+          source: { kind: "user" },
+          skillDir: "/fake/user/skill-dead-user",
+        },
+        usage: null,
+      },
+      {
+        invokeName: "rollup-plugin:skill-x",
+        category: "dead",
+        installed: {
+          invokeName: "rollup-plugin:skill-x",
+          bareName: "skill-x",
+          source: { kind: "plugin", pluginName: "rollup-plugin", pluginScope: "user" },
+          skillDir: "/fake/rollup-plugin/skill-x",
+        },
+        usage: null,
+      },
+      {
+        invokeName: "partial-plugin:skill-y",
+        category: "dead",
+        installed: {
+          invokeName: "partial-plugin:skill-y",
+          bareName: "skill-y",
+          source: { kind: "plugin", pluginName: "partial-plugin", pluginScope: "user" },
+          skillDir: "/fake/partial-plugin/skill-y",
+        },
+        usage: null,
+      },
+      {
+        invokeName: "skill-missing",
+        category: "missing",
+        installed: null,
+        usage: {
+          totalCalls: 3,
+          erroredCalls: 0,
+          lastCallAt: "2026-05-18T00:00:00Z",
+          perProject: [],
+        },
+      },
+      {
+        invokeName: "skill-hallucinated",
+        category: "hallucinated",
+        installed: null,
+        usage: {
+          totalCalls: 2,
+          erroredCalls: 2,
+          lastCallAt: "2026-05-17T00:00:00Z",
+          perProject: [],
+        },
+      },
+    ],
+    pluginGroups: [
+      {
+        pluginName: "rollup-plugin",
+        pluginScope: "user",
+        totalSkills: 1,
+        deadSkills: 1,
+        activeSkills: 0,
+        invocationCount: 0,
+        rollupCandidate: true,
+      },
+    ],
+  } as unknown as AuditReport;
+}
+
+test("color-independence: audit — stripping ANSI from colored render equals no-color render", () => {
+  const report = makeFullAuditReport();
+  const colored = formatReport(report, { color: true, width: 100 });
+  const plain = formatReport(report, { color: false, width: 100 });
+  assert.equal(stripAnsi(colored), plain);
+});
+
+test("color-independence: audit no-color render carries category labels as text", () => {
+  const report = makeFullAuditReport();
+  const out = formatReport(report, { color: false, width: 100 });
+  // Each category-bearing row appears AFTER its category section header — so a
+  // reader scanning text alone can attribute every row to a category.
+  for (const [name, header] of [
+    ["skill-active", "ACTIVE"],
+    ["skill-dead-user", "DEAD"],
+    ["skill-missing", "MISSING"],
+    ["skill-hallucinated", "HALLUCINATED"],
+  ]) {
+    const idxHeader = out.indexOf(header);
+    const idxRow = out.indexOf(name);
+    assert.ok(idxHeader >= 0, `${header} header present in no-color render`);
+    assert.ok(idxRow > idxHeader, `${name} row appears under ${header} section`);
+  }
+});
+
+test("color-independence: prune — stripping ANSI equals no-color render", () => {
+  const report: PruneReport = {
+    generatedAt: "2026-05-20T00:00:00Z",
+    windowDays: 30,
+    apply: true,
+    actions: [
+      {
+        kind: "unlink",
+        sourceKind: "user",
+        invokeName: "dead-user-skill",
+        path: "/fake/user/dead-user-skill",
+      },
+      {
+        kind: "plugin-remove",
+        sourceKind: "plugin",
+        invokeName: "dead-plugin:foo",
+        pluginName: "dead-plugin",
+        pluginScope: "user",
+        command: "claude /plugin remove dead-plugin@user",
+        skillCount: 3,
+      },
+    ],
+    applied: [
+      {
+        action: {
+          kind: "unlink",
+          sourceKind: "user",
+          invokeName: "dead-user-skill",
+          path: "/fake/user/dead-user-skill",
+        },
+        status: "failed",
+        message: "EACCES",
+      },
+    ],
+  };
+  const colored = formatPruneReport(report, { color: true, width: 100 });
+  const plain = formatPruneReport(report, { color: false, width: 100 });
+  assert.equal(stripAnsi(colored), plain);
+  // FAILURES rows already carry "✗" — text marker survives without color.
+  assert.ok(plain.includes("✗"), "failure marker present in no-color render");
+});
+
+test("color-independence: suggest — stripping ANSI equals no-color render", () => {
+  const report: SuggestReport = {
+    generatedAt: "2026-05-20T00:00:00Z",
+    windowDays: 30,
+    totalActionable: 2,
+    groups: {
+      external_framework: [
+        {
+          invokeName: "cursor-rule-x",
+          invocations: 4,
+          bucket: "external_framework",
+          detail: "matches ~/.cursor/",
+          framework: "cursor",
+        },
+      ],
+      typo: [
+        {
+          invokeName: "brainstroming",
+          invocations: 1,
+          bucket: "typo",
+          detail: "distance 2",
+          closestMatch: "brainstorming",
+        },
+      ],
+      tool_confusion: [
+        {
+          invokeName: "Read",
+          invocations: 1,
+          bucket: "tool_confusion",
+          detail: "built-in tool",
+        },
+      ],
+      unclassified: [
+        {
+          invokeName: "mystery-name",
+          invocations: 1,
+          bucket: "unclassified",
+          detail: "no match",
+        },
+      ],
+    },
+  };
+  const colored = formatSuggestReport(report, { color: true, width: 100 });
+  const plain = formatSuggestReport(report, { color: false, width: 100 });
+  assert.equal(stripAnsi(colored), plain);
+});
+
+test("color-independence: cost — stripping ANSI equals no-color render", () => {
+  const report: CostReport = {
+    generatedAt: "2026-05-20T00:00:00Z",
+    windowDays: 30,
+    sessionsAnalyzed: 50,
+    tokenizer: "cl100k_base",
+    totalDescTokens: 1000,
+    totalLoadedTokens: 5000,
+    totalInvokedTokens: 2500,
+    totalWasteTokens: 2500,
+    hookInjections: [
+      {
+        hookName: "SessionStart",
+        hookEvent: "SessionStart",
+        avgTokens: 200,
+        occurrences: 50,
+        totalTokens: 10000,
+        contentSample: "sample",
+      },
+    ],
+    perSkill: [
+      {
+        invokeName: "wastrel-skill",
+        source: "user",
+        descTokens: 200,
+        sessionsLoaded: 50,
+        sessionsInvoked: 0,
+        invocations: 0,
+        waste: 10000,
+      },
+      {
+        invokeName: "earner-skill",
+        source: "user",
+        descTokens: 100,
+        sessionsLoaded: 50,
+        sessionsInvoked: 40,
+        invocations: 80,
+        waste: 1000,
+      },
+    ],
+  };
+  const colored = formatCostReport(report, { color: true, width: 100 });
+  const plain = formatCostReport(report, { color: false, width: 100 });
+  assert.equal(stripAnsi(colored), plain);
+});
+
+test("color-independence: projects — stripping ANSI equals no-color render and markers survive", () => {
+  const report: ProjectsReport = {
+    generatedAt: "2026-05-20T00:00:00Z",
+    windowDays: 30,
+    totalProjects: 1,
+    totalSessions: 3,
+    totalSkillCalls: 6,
+    projects: [
+      {
+        displayPath: "~/projects/demo",
+        projectKey: "demo",
+        cwd: null,
+        sessions: 3,
+        totalCalls: 6,
+        totalErrored: 1,
+        uniqueSkills: 3,
+        skills: [
+          { invokeName: "installed-skill", calls: 4, errored: 0, installed: true },
+          { invokeName: "hallucinated-skill", calls: 1, errored: 1, installed: false },
+          { invokeName: "missing-skill", calls: 1, errored: 0, installed: false },
+        ],
+      },
+    ],
+  };
+  const colored = formatProjectsReport(report, { color: true, width: 80 });
+  const plain = formatProjectsReport(report, { color: false, width: 80 });
+  assert.equal(stripAnsi(colored), plain);
+
+  // Per-row category markers must be text, not color: ✗ for hallucinated
+  // (errored), ? for invoked-but-not-installed (no error), space for installed.
+  const lines = plain.split("\n");
+  const halluLine = lines.find((l) => l.includes("hallucinated-skill"));
+  const missingLine = lines.find((l) => l.includes("missing-skill"));
+  const installedLine = lines.find((l) => l.includes("installed-skill"));
+  assert.ok(halluLine && halluLine.includes("✗"), "hallucinated row has ✗ marker");
+  assert.ok(missingLine && missingLine.includes("?"), "missing row has ? marker");
+  assert.ok(
+    installedLine && !installedLine.includes("✗") && !installedLine.includes("?"),
+    "installed row has no error/missing marker",
+  );
+});
+
+test("color-independence: outdated — stripping ANSI equals no-color render", () => {
+  const report: OutdatedReport = {
+    windowFetchedAt: Date.now(),
+    cacheHits: 0,
+    rows: [
+      {
+        kind: "plugin",
+        name: "outdated-plugin@scope",
+        status: "outdated",
+        installedVersion: "abc1234",
+        latestVersion: "def5678",
+        affectedSkills: ["a", "b"],
+        upgradeHint: ["claude plugin update outdated-plugin@scope"],
+      },
+      {
+        kind: "plugin",
+        name: "unknown-plugin@scope",
+        status: "unknown",
+        installedVersion: "unknown",
+        latestVersion: "xyz9999",
+        affectedSkills: [],
+        reason: "no version metadata",
+        upgradeHint: [
+          "claude plugin remove unknown-plugin@scope",
+          "claude plugin install unknown-plugin@scope",
+        ],
+      },
+      {
+        kind: "git",
+        name: "errored-git-skill",
+        status: "errored",
+        installedVersion: "—",
+        latestVersion: "—",
+        affectedSkills: ["errored-git-skill"],
+        reason: "ls-remote failed",
+      },
+    ],
+    counters: { outdated: 1, upToDate: 0, unknown: 1, errored: 1 },
+  };
+  const colored = formatOutdatedReport(report, { color: true, width: 120 });
+  const plain = formatOutdatedReport(report, { color: false, width: 120 });
+  assert.equal(stripAnsi(colored), plain);
 });
