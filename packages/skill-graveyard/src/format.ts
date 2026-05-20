@@ -150,7 +150,7 @@ export function formatReportSections(
 
   if (!opts.filter || opts.filter === "active") {
     const rows = filtered.filter((r) => r.category === "active");
-    if (rows.length) sections.push(formatActiveSection(rows, c).join("\n"));
+    if (rows.length) sections.push(formatActiveSection(rows, c, W).join("\n"));
   }
 
   if (!opts.filter || opts.filter === "missing") {
@@ -215,12 +215,39 @@ function formatHeadline(report: AuditReport, c: typeof C): string[] {
   return lines;
 }
 
-function formatActiveSection(rows: AuditRow[], c: typeof C): string[] {
+function formatActiveSection(rows: AuditRow[], c: typeof C, W: number): string[] {
   const max = Math.max(...rows.map((r) => r.usage?.totalCalls ?? 0));
-  const nameW = Math.max(...rows.map((r) => r.invokeName.length));
   const lastW = Math.max(
     ...rows.map((r) => relativeTime(r.usage?.lastCallAt ?? null).length),
   );
+  const naturalName = Math.max(...rows.map((r) => r.invokeName.length));
+  const naturalSource = Math.max(...rows.map((r) => sourceLabel(r).length));
+
+  // Layout: "  {name}  {bar} {calls:3}  {last}  {source}"
+  // Fixed (non-flex): 2 + 2 + 1 + 3 + 2 + 2 + lastW = 12 + lastW
+  const fixedNoFlex = 12 + lastW;
+  const available = Math.max(0, W - fixedNoFlex);
+
+  let barW = BAR_WIDTH;
+  let nameW = naturalName;
+  let sourceW = naturalSource;
+
+  // Shrink in priority order: source → name → bar.
+  let excess = barW + nameW + sourceW - available;
+  if (excess > 0) {
+    const sourceShrink = Math.min(excess, sourceW - MIN_SOURCE_WIDTH);
+    sourceW -= Math.max(0, sourceShrink);
+    excess = barW + nameW + sourceW - available;
+  }
+  if (excess > 0) {
+    const nameShrink = Math.min(excess, nameW - MIN_NAME_WIDTH);
+    nameW -= Math.max(0, nameShrink);
+    excess = barW + nameW + sourceW - available;
+  }
+  if (excess > 0) {
+    const newBarW = barW - excess;
+    barW = newBarW >= MIN_BAR_WIDTH ? newBarW : 0;
+  }
 
   const lines: string[] = [];
   lines.push(
@@ -229,14 +256,20 @@ function formatActiveSection(rows: AuditRow[], c: typeof C): string[] {
 
   for (const r of rows) {
     const calls = r.usage?.totalCalls ?? 0;
-    const b = bar(calls, max, BAR_WIDTH);
     const callsStr = String(calls).padStart(3);
     const last = relativeTime(r.usage?.lastCallAt ?? null).padEnd(lastW);
-    const src = sourceLabel(r);
-    const name = r.invokeName.padEnd(nameW);
-    lines.push(
-      `  ${name}  ${c.green}${b}${c.reset} ${callsStr}  ${c.dim}${last}${c.reset}  ${c.dim}${src}${c.reset}`,
-    );
+    const src = truncate(sourceLabel(r), sourceW).padEnd(sourceW);
+    const name = truncate(r.invokeName, nameW).padEnd(nameW);
+    if (barW > 0) {
+      const b = bar(calls, max, barW);
+      lines.push(
+        `  ${name}  ${c.green}${b}${c.reset} ${callsStr}  ${c.dim}${last}${c.reset}  ${c.dim}${src}${c.reset}`,
+      );
+    } else {
+      lines.push(
+        `  ${name}  ${callsStr}  ${c.dim}${last}${c.reset}  ${c.dim}${src}${c.reset}`,
+      );
+    }
   }
   return lines;
 }

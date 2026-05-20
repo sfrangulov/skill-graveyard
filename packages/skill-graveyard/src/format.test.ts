@@ -1,6 +1,43 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { truncate, getTerminalWidth } from "./format.js";
+import { truncate, getTerminalWidth, formatReport } from "./format.js";
+import type { AuditReport } from "./audit.js";
+
+function makeAuditReport(rows: Array<{
+  invokeName: string;
+  category: "active" | "dead" | "missing" | "hallucinated";
+  totalCalls?: number;
+  source?: string;
+}>): AuditReport {
+  return {
+    windowDays: 30,
+    sessionsAnalyzed: 100,
+    totalSkillCalls: 200,
+    totalErroredCalls: 0,
+    rows: rows.map((r) => ({
+      invokeName: r.invokeName,
+      category: r.category,
+      installed:
+        r.source === undefined
+          ? null
+          : {
+              source: { kind: "user" as const },
+              dir: "/fake",
+              descTokens: 100,
+            },
+      usage:
+        r.totalCalls === undefined
+          ? null
+          : {
+              totalCalls: r.totalCalls,
+              erroredCalls: 0,
+              lastCallAt: new Date(Date.now() - 86_400_000).toISOString(),
+              perProject: [],
+            },
+    })) as AuditReport["rows"],
+    pluginGroups: [],
+  } as unknown as AuditReport;
+}
 
 test("truncate: returns string unchanged when it fits", () => {
   assert.equal(truncate("abc", 5), "abc");
@@ -53,4 +90,35 @@ test("getTerminalWidth: falls back to 80 when columns is 0", () => {
   } finally {
     Object.defineProperty(process.stdout, "columns", { value: original, configurable: true });
   }
+});
+
+test("formatActiveSection: wide terminal preserves natural name width", () => {
+  const report = makeAuditReport([
+    { invokeName: "this-is-a-very-long-skill-name-indeed", category: "active", totalCalls: 5, source: "user" },
+  ]);
+  const out = formatReport(report, { color: false, width: 200 });
+  assert.ok(out.includes("this-is-a-very-long-skill-name-indeed"), "long name kept on wide terminal");
+  assert.ok(!out.includes("…"), "no ellipsis on wide terminal");
+});
+
+test("formatActiveSection: narrow terminal truncates name with ellipsis", () => {
+  const report = makeAuditReport([
+    { invokeName: "this-is-a-very-long-skill-name-indeed", category: "active", totalCalls: 5, source: "user" },
+  ]);
+  const out = formatReport(report, { color: false, width: 60 });
+  assert.ok(out.includes("…"), "ellipsis present on narrow terminal");
+  assert.ok(!out.includes("this-is-a-very-long-skill-name-indeed"), "full name truncated");
+});
+
+test("formatActiveSection: extremely narrow terminal drops the bar", () => {
+  const report = makeAuditReport([
+    { invokeName: "skill-a", category: "active", totalCalls: 5, source: "user" },
+    { invokeName: "skill-b", category: "active", totalCalls: 3, source: "user" },
+  ]);
+  // BAR_WIDTH=16; at width=30 the bar must drop entirely.
+  const out = formatReport(report, { color: false, width: 30 });
+  // Scope to the ACTIVE section (after the headline which has its own usage bar).
+  const activeSection = out.slice(out.indexOf("ACTIVE ("));
+  // The row bar uses "█" — assert it's absent from the active section rows.
+  assert.ok(!activeSection.includes("█"), "bar dropped on extremely narrow terminal");
 });
