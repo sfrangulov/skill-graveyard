@@ -30,39 +30,33 @@ jobs:
     needs: release-please
     if: needs.release-please.outputs.releases_created == 'true'
     runs-on: ubuntu-latest
+    # Auth via npm OIDC Trusted Publishing (no NPM_TOKEN). Configure each package
+    # on npmjs.com -> Settings -> Trusted Publishers -> GitHub Actions:
+    #   owner: sfrangulov | repo: skill-graveyard | workflow: release-please.yml
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: '20'
           registry-url: 'https://registry.npmjs.org'
-      # Use `npm install` (not `npm ci`) so version bumps in release-please's
-      # PR don't have to round-trip through a lockfile refresh — release-please
-      # doesn't update package-lock.json when it bumps workspace versions.
       - run: npm install
       - name: Build core (always — others depend on its dist)
         run: npm run build --workspace=@skill-graveyard/core
+      # OIDC Trusted Publishing requires npm >= 11.5; runners ship npm 10.
+      - run: npm install -g npm@latest
 
       - name: Publish @skill-graveyard/core
         if: needs.release-please.outputs.core_released == 'true'
         run: npm publish --workspace=@skill-graveyard/core --access public --provenance
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
 
       - name: Publish skill-graveyard
         if: needs.release-please.outputs.skill_released == 'true'
         run: npm publish --workspace=skill-graveyard --provenance
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
 
       - name: Publish mcp-graveyard
         if: needs.release-please.outputs.mcp_released == 'true'
         run: npm publish --workspace=mcp-graveyard --provenance
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
 
       - name: Publish memory-graveyard
         if: needs.release-please.outputs.memory_released == 'true'
         run: npm publish --workspace=memory-graveyard --provenance
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
