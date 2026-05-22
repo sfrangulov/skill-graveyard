@@ -37,13 +37,11 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: '20'
+          node-version: '24'
           registry-url: 'https://registry.npmjs.org'
       - run: npm install
       - name: Build core (always — others depend on its dist)
         run: npm run build --workspace=@skill-graveyard/core
-      # OIDC Trusted Publishing requires npm >= 11.5; runners ship npm 10.
-      - run: npm install -g npm@latest
 
       - name: Publish @skill-graveyard/core
         if: needs.release-please.outputs.core_released == 'true'
