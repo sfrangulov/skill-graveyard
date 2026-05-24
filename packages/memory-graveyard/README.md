@@ -1,5 +1,9 @@
 # memory-graveyard
 
+[![ephemeris momentum](https://ephemeris.tools/badge/sfrangulov/memory-graveyard/momentum.svg?theme=auto)](https://ephemeris.tools/u/sfrangulov)
+[![ephemeris sparkline](https://ephemeris.tools/badge/sfrangulov/memory-graveyard/sparkline.svg?theme=auto)](https://ephemeris.tools/u/sfrangulov)
+[![ephemeris stars](https://ephemeris.tools/badge/sfrangulov/memory-graveyard/stars.svg?theme=auto)](https://ephemeris.tools/u/sfrangulov)
+
 Audit which entries in your project's `MEMORY.md` Claude actually reads. Surfaces dead memory entries, broken pointers, and (uniquely) entries that fall below the system-prompt truncation cutoff and are invisible to Claude.
 
 ```sh

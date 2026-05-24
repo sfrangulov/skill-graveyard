@@ -3,6 +3,9 @@
 [![npm version](https://img.shields.io/npm/v/mcp-graveyard.svg)](https://www.npmjs.com/package/mcp-graveyard)
 [![license](https://img.shields.io/npm/l/mcp-graveyard.svg)](LICENSE)
 [![node](https://img.shields.io/node/v/mcp-graveyard.svg)](package.json)
+[![ephemeris momentum](https://ephemeris.tools/badge/sfrangulov/mcp-graveyard/momentum.svg?theme=auto)](https://ephemeris.tools/u/sfrangulov)
+[![ephemeris sparkline](https://ephemeris.tools/badge/sfrangulov/mcp-graveyard/sparkline.svg?theme=auto)](https://ephemeris.tools/u/sfrangulov)
+[![ephemeris stars](https://ephemeris.tools/badge/sfrangulov/mcp-graveyard/stars.svg?theme=auto)](https://ephemeris.tools/u/sfrangulov)
 
 Audit which MCP server tools your Claude Code sessions actually invoke. Parses your local session logs and cross-references the servers configured in `~/.claude.json` to surface two signals from one parser:
 
