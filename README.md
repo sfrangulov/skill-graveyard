@@ -1,6 +1,6 @@
 # I installed 116 Claude Code skills. After 30 days, I'd used 35.
 
-[![npm version](https://img.shields.io/npm/v/skill-graveyard.svg)](https://www.npmjs.com/package/skill-graveyard) [![npm downloads](https://img.shields.io/npm/dm/skill-graveyard.svg)](https://www.npmjs.com/package/skill-graveyard) [![license](https://img.shields.io/npm/l/skill-graveyard.svg)](LICENSE) [![node](https://img.shields.io/node/v/skill-graveyard.svg)](package.json)
+[![npm version](https://img.shields.io/npm/v/skill-graveyard.svg)](https://www.npmjs.com/package/skill-graveyard) [![npm downloads](https://img.shields.io/npm/dm/skill-graveyard.svg)](https://www.npmjs.com/package/skill-graveyard) [![license](https://img.shields.io/npm/l/skill-graveyard.svg)](LICENSE) [![node](https://img.shields.io/node/v/skill-graveyard.svg)](package.json) [![ephemeris momentum](https://ephemeris.tools/badge/sfrangulov/skill-graveyard/momentum.svg)](https://ephemeris.tools/u/sfrangulov) [![ephemeris sparkline](https://ephemeris.tools/badge/sfrangulov/skill-graveyard/sparkline.svg)](https://ephemeris.tools/u/sfrangulov) [![ephemeris stars](https://ephemeris.tools/badge/sfrangulov/skill-graveyard/stars.svg)](https://ephemeris.tools/u/sfrangulov)
 
 The other 81 were dead weight — still loading their `description` into every API request, never invoked once. And Claude tried to call 65 skill names that don't exist at all.
 
