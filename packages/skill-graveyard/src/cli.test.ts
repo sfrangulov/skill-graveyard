@@ -158,6 +158,11 @@ test("parseArgs recognizes 'outdated' as a command", () => {
   assert.equal(args.command, "outdated");
 });
 
+test("parseArgs recognizes 'receipt' as a command", () => {
+  const args = parseArgs(["receipt"]);
+  assert.equal(args.command, "receipt");
+});
+
 test("parseArgs --no-cache sets noCache true", () => {
   const args = parseArgs(["outdated", "--no-cache"]);
   assert.equal(args.noCache, true);
