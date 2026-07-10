@@ -13,6 +13,7 @@ import {
   formatSuggestReport,
 } from "./format.js";
 import { runOutdated } from "./outdated.js";
+import { buildSkillUseReceipt } from "./receipt.js";
 import {
   resolveClaudePaths,
   shouldAnimate,
@@ -38,6 +39,7 @@ type Command =
   | "outdated"
   | "projects"
   | "prune"
+  | "receipt"
   | "suggest"
   | "version";
 
@@ -64,6 +66,7 @@ USAGE
   skill-graveyard suggest [options]
   skill-graveyard projects [options]
   skill-graveyard cost [options]
+  skill-graveyard receipt [options]
   skill-graveyard outdated [options]
   skill-graveyard --help | --version
 
@@ -73,6 +76,7 @@ COMMANDS
   suggest    classify hallucinated/missing into actionable buckets
   projects   show skill usage broken down per project (cwd from sessions)
   cost       estimate token cost of installed skill metadata vs invocations
+  receipt    emit a portable skill-use receipt JSON for installers/auditors
   outdated   check installed plugins / git-tracked skills for upstream updates (network)
 
 COMMON OPTIONS
@@ -102,6 +106,7 @@ EXAMPLES
   skill-graveyard prune --apply
   skill-graveyard suggest
   skill-graveyard --json | jq '.rows[] | select(.category=="dead") | .invokeName'
+  skill-graveyard receipt | jq '.skills[] | select(.action=="consider_disable")'
   skill-graveyard outdated
   skill-graveyard outdated --no-cache
 
@@ -144,6 +149,7 @@ export function parseArgs(argv: string[]): ParsedArgs {
       cmd === "suggest" ||
       cmd === "cost" ||
       cmd === "projects" ||
+      cmd === "receipt" ||
       cmd === "outdated" ||
       cmd === "help"
     ) {
@@ -327,6 +333,14 @@ async function main() {
       } else {
         process.stdout.write(formatProjectsReport(report, { color: args.color }) + "\n");
       }
+      return;
+    }
+
+    if (args.command === "receipt") {
+      const report = await runAudit({ days: args.days, claudeDir: args.claudeDir });
+      const receipt = buildSkillUseReceipt(report, { sourceVersion: PKG_VERSION });
+      spinner.stop();
+      process.stdout.write(formatJson(receipt) + "\n");
       return;
     }
 
