@@ -611,9 +611,9 @@ footer a:hover{color:var(--accent);border-bottom-color:var(--accent-soft)}
 
   <!-- ── 03 ───────────────────────────────────── -->
   <section class="reveal" id="commands">
-    <p class="section-head"><span class="num">03</span> five subcommands</p>
+    <p class="section-head"><span class="num">03</span> seven subcommands</p>
     <h2>Audit, then act.</h2>
-    <p class="lede"><code>audit</code> is the default and is what you usually run. The other four turn its output into actions.</p>
+    <p class="lede"><code>audit</code> is the default and is what you usually run. The other six turn its output into actions or portable evidence.</p>
 
     <article class="subcmd">
       <div class="head">
@@ -762,6 +762,21 @@ plan: <span class="x">26 unlinks</span>, <span class="x">4 plugin removals</span
 
     <article class="subcmd">
       <div class="head">
+        <span class="name">receipt</span>
+        <span class="sig">[--days N] [--claude-dir PATH]</span>
+      </div>
+      <p>Emits a narrower, portable JSON record of what the local audit can prove: installed vs. invoked, source kind/ref, usage counts, and a recommended lifecycle action. Path/cwd details, prompts, and tool outputs are omitted so the receipt is safer to attach to an issue or feed to an installer, <code>/doctor</code> check, or external auditor.</p>
+      <div class="terminal">
+        <div class="bar"><div class="dots"><span></span><span></span><span></span></div><span>~ $ skill-graveyard receipt</span></div>
+<pre><span class="h">skill_graveyard.skill_use_receipt.v1</span>
+<span class="mt">installed:</span> 65  <span class="mt">active:</span> 13  <span class="mt">dead:</span> 52
+<span class="mt">limits:</span> no prompts · no tool outputs · paths omitted
+<span class="mt">actedOnObserved:</span> null  <i># downstream impact is not observable from skill logs</i></pre>
+      </div>
+    </article>
+
+    <article class="subcmd">
+      <div class="head">
         <span class="name">outdated</span>
         <span class="sig">[--no-cache] [--ttl &lt;min&gt;] [--json]</span>
       </div>
@@ -842,7 +857,7 @@ plan: <span class="x">26 unlinks</span>, <span class="x">4 plugin removals</span
       </div>
       <div class="item">
         <h4>It does NOT phone home — except when you run <code>outdated</code></h4>
-        <p>Five of the six subcommands are entirely local. <code>outdated</code> is the explicit exception: it fetches each registered marketplace's <code>marketplace.json</code> and runs <code>git ls-remote</code> against marketplace and skill-repo origins. Results are cached at <code>~/.cache/skill-graveyard/outdated/</code>. Everything else stays local. No telemetry, no hidden uploads.</p>
+        <p>Six of the seven subcommands are entirely local. <code>outdated</code> is the explicit exception: it fetches each registered marketplace's <code>marketplace.json</code> and runs <code>git ls-remote</code> against marketplace and skill-repo origins. Results are cached at <code>~/.cache/skill-graveyard/outdated/</code>. Everything else stays local. No telemetry, no hidden uploads.</p>
       </div>
       <div class="item">
         <h4>Pipe to jq</h4>

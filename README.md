@@ -63,7 +63,7 @@ Requires Node 18+.
 
 ## Usage
 
-Six subcommands. `audit` is the default and is what you usually run.
+Seven subcommands. `audit` is the default and is what you usually run.
 
 ```sh
 skill-graveyard                       # 30-day audit, pretty table
@@ -78,6 +78,7 @@ skill-graveyard prune --apply         # execute the unlinks (plugin removals alw
 skill-graveyard suggest               # classify hallucinated/missing into actionable buckets
 skill-graveyard projects              # break down skill usage per project (from session cwds)
 skill-graveyard cost                  # estimate token cost of installed skill metadata
+skill-graveyard receipt               # emit portable, privacy-safe skill-use evidence (JSON)
 skill-graveyard outdated              # check installed plugins / git-tracked skills for upstream updates (network)
 ```
 
@@ -148,6 +149,17 @@ Also surfaces hook injections (text auto-added to every session by `SessionStart
 
 Token counts use the `cl100k_base` BPE tokenizer (a proxy for Claude's tokenizer, which Anthropic doesn't ship publicly for Claude 3+). Expect 5–15% drift from the real tokenizer. Anthropic prompt caching reduces dollar cost significantly, but loaded tokens still consume your context window and rate-limit budget.
 
+### `receipt`
+
+Emits a narrower, portable JSON record of what the local audit can prove: whether each skill is installed, whether invocation was observed, source kind/ref, usage counts, and a recommended lifecycle action. It intentionally omits path/cwd details, prompts, and tool outputs so the result is safer to attach to an issue or pass to an installer, `/doctor` check, or external auditor.
+
+```sh
+skill-graveyard receipt > skill-use-receipt.json
+skill-graveyard receipt | jq '.skills[] | select(.action=="consider_disable")'
+```
+
+The receipt reports `actedOnObserved: null`: Claude Code skill logs can prove invocation, but not whether the skill changed the downstream work. Its schema is `skill_graveyard.skill_use_receipt.v1`.
+
 ### `outdated`
 
 Checks installed plugins and git-tracked user/agent skills against their upstream sources, prints what's behind, and gives the exact command to update each. Network-bound — the only subcommand that calls out. Results are cached at `~/.cache/skill-graveyard/outdated/` with a 60-minute TTL by default.
@@ -192,7 +204,7 @@ Pass `--claude-dir` to override the Claude home location.
 
 - **Does not auto-disable plugin skills.** Plugin removal is a Claude Code slash command (`/plugin remove`) and invoking it from outside the runtime is fragile, so `prune` only prints the command. Run it inside Claude Code yourself.
 - **Does not touch project-scoped skills.** Skills under `<project>/.claude/skills/` are intentional per-project artifacts; `prune` ignores them.
-- **Does not phone home except when running `outdated`.** Five of the six subcommands are entirely local. `outdated` is the explicit exception — it fetches each registered marketplace's `marketplace.json` and runs `git ls-remote` against marketplace and skill-repo origins. Results are cached locally; everything else stays local.
+- **Does not phone home except when running `outdated`.** Six of the seven subcommands are entirely local. `outdated` is the explicit exception — it fetches each registered marketplace's `marketplace.json` and runs `git ls-remote` against marketplace and skill-repo origins. Results are cached locally; everything else stays local.
 
 ## License
 
