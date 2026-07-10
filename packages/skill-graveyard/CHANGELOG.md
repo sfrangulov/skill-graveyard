@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.13.0](https://github.com/sfrangulov/skill-graveyard/compare/skill-graveyard@v0.12.0...skill-graveyard@v0.13.0) (2026-07-10)
+
+
+### Features
+
+* add portable skill use receipt ([#11](https://github.com/sfrangulov/skill-graveyard/issues/11)) ([7e499c3](https://github.com/sfrangulov/skill-graveyard/commit/7e499c360cf7498dc6ff7c5e34b6be8c23e533cc))
+
 ## [0.12.0](https://github.com/sfrangulov/skill-graveyard/compare/skill-graveyard@v0.11.1...skill-graveyard@v0.12.0) (2026-05-20)
 
 
